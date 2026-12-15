@@ -1,0 +1,18 @@
+{
+  "name": "markitdown",
+  "displayName": "MarkItDown",
+  "version": "0.1.0",
+  "logo": "assets/logo.svg",
+  "description": "Microsoft MarkItDown integration: convert PDFs, Office documents (Word, Excel, PowerPoint), HTML, archives, audio, images, and web pages into clean Markdown via MCP or CLI.",
+  "homepage": "https://github.com/NoxiousKoala1/AGY-markitdown",
+  "repository": "https://github.com/NoxiousKoala1/AGY-markitdown",
+  "author": {
+    "name": "NoxiousKoala1",
+    "url": "https://github.com/NoxiousKoala1"
+  },
+  "suggestedPrompts": [
+    "把这份 PDF 或 Word 文档转换成 Markdown 并总结核心内容",
+    "将当前目录的 Office 文档批量转换为 Markdown 文件",
+    "提取这个网页链接的正文内容并整理为 Markdown"
+  ]
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="MarkItDown logo">
+  <defs>
+    <linearGradient id="bg-grad" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square emblem with ~10% transparent outer margin -->
+  <rect x="50" y="50" width="412" height="412" rx="96" ry="96" fill="url(#bg-grad)"/>
+  <!-- Folded-corner document outline -->
+  <path
+    d="M178 134 H286 L346 194 V358 C346 370 336 380 324 380 H178 C166 380 156 370 156 358 V156 C156 144 166 134 178 134 Z"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="20"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <!-- Folded corner crease -->
+  <path
+    d="M282 134 V182 C282 190 289 197 297 197 H346"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="20"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <!-- Bold geometric 'M' -->
+  <path
+    d="M196 312 V244 L224 282 L252 244 V312"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Bold downward arrow '↓' -->
+  <path
+    d="M298 240 V308 M274 286 L298 311 L322 286"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
