@@ -5,7 +5,8 @@
 <h1 align="center">MarkItDown Antigravity Plugin</h1>
 
 <p align="center">
-  Convert PDFs, Word, Excel, PowerPoint, HTML, archives, images, audio, and web pages into clean, LLM-friendly Markdown directly inside Antigravity.
+  <strong>Give Antigravity native support for reading and converting PDF, Word, Excel, PowerPoint, HTML, archives, images, audio, and web pages into clean Markdown.</strong><br />
+  An Antigravity plugin wrapping Microsoft's open-source <a href="https://github.com/microsoft/markitdown">MarkItDown</a> with both an MCP server (<code>markitdown-mcp</code>) and a dedicated agent <code>Skill</code>.
 </p>
 
 <p align="center">
@@ -20,7 +21,69 @@
 
 ---
 
-## 🤖 Install with AI (Recommended)
+## ✨ What Is This?
+
+When working in **Google Antigravity**, feeding local **PDFs, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`)** files or web articles to an AI agent by copy-pasting often breaks tables, strips heading hierarchy, wastes context tokens, and becomes tedious across multiple files.
+
+**MarkItDown Antigravity Plugin** integrates [microsoft/markitdown](https://github.com/microsoft/markitdown) directly into Antigravity as a single toggleable bundle containing two components:
+
+1. **MCP Server (`markitdown-mcp`)**: Exposes the `convert_to_markdown(uri)` tool supporting `file:`, `http:`, `https:`, and `data:` URIs, returning clean, structure-preserving Markdown.
+2. **Agent Skill (`markitdown`)**: Guides Antigravity agents to pick the best workflow automatically:
+   - **Quick reading & summarization** → calls `markitdown-mcp` directly;
+   - **Batch folder conversion / saving `.md` files / huge documents** → runs the `markitdown` CLI to write `.md` files on disk so context stays lean.
+
+```text
+User Prompt (local file / folder / URL)
+                  │
+                  ▼
+          Antigravity Agent
+        (with markitdown Skill)
+             ┌────┴────┐
+             ▼         ▼
+     Read/Summarize  Batch/Save to disk
+             │         │
+             ▼         ▼
+      markitdown-mcp  markitdown CLI
+             └────┬────┘
+                  ▼
+   Clean Markdown (headings, lists, tables preserved)
+```
+
+---
+
+## 💬 Usage Examples
+
+Once installed, the plugin loads automatically (no restart needed). Just ask Antigravity naturally:
+
+- **Summarize Office docs**:
+  > *"Read `D:\docs\product-spec.docx` and list the key changes and open questions."*
+- **Analyze spreadsheets**:
+  > *"Inspect `Q3-sales.xlsx`, summarize totals by region, and flag any anomalies."*
+- **Batch-convert a folder**:
+  > *"Convert all `.pptx` and `.pdf` files in `~/Desktop/lectures` into `.md` files in the same folder."*
+- **Extract web articles**:
+  > *"Convert `https://example.com/article` into clean Markdown notes."*
+- **Inspect archives**:
+  > *"Read the documents inside `archive.zip` and give me a structured summary."*
+
+---
+
+## 📂 Supported Formats
+
+| Category | Formats / Sources | Highlights |
+| :--- | :--- | :--- |
+| **Office & Documents** | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.xls`, `.msg` | Preserves headings, lists, and Markdown tables |
+| **E-books & Web** | `.epub`, `.html` / `.htm`, `http://` / `https://` URLs | Strips boilerplate markup and extracts main content |
+| **Structured Data** | `.csv`, `.json`, `.xml`, RSS | Converts to clean Markdown tables or readable hierarchy |
+| **Media & Archives** | Images (EXIF / OCR), Audio (EXIF / transcription), `.zip`, YouTube URLs | Recursively iterates over supported files inside `.zip` |
+
+---
+
+## 🚀 Installation
+
+> **Prerequisite**: **Python 3.10+** installed on your machine.
+
+### Option 1: 🤖 Install with AI (Recommended)
 
 Simply paste this repository URL into **Antigravity** (or any AI coding agent) and say:
 
@@ -45,41 +108,30 @@ When a user asks you to install `https://github.com/NoxiousKoala1/AGY-markitdown
 
 </details>
 
----
+### Option 2: 📦 Windows Installer (`.exe`)
 
-## ⚡ One-Line Script Install
+1. Download **`AGY-markitdown-installer.exe`** (~90 KB lightweight bootstrapper) from the [Releases page](https://github.com/NoxiousKoala1/AGY-markitdown/releases).
+2. Double-click to run—it checks Python 3.10+, installs `markitdown[all]` and `markitdown-mcp`, downloads the plugin files, and configures `mcp_config.json`.
+3. The installer source code is 100% open-source in [`installer/Program.cs`](./installer/Program.cs) and automatically built via GitHub Actions.
 
-No `git` required—automatically installs Python dependencies and configures the plugin:
+### Option 3: ⚡ One-Line Script (Cross-Platform, No Git Needed)
 
-**Windows (PowerShell):**
-```powershell
-irm https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.ps1 | iex
-```
+- **Windows (PowerShell)**:
+  ```powershell
+  irm https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.ps1 | iex
+  ```
+- **macOS / Linux**:
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.sh | bash
+  ```
 
-**macOS / Linux:**
-```bash
-curl -fsSL https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.sh | bash
-```
+### Option 4: 🛠️ Manual Installation
 
----
-
-## 📦 Windows Installer (`.exe`)
-
-Prefer a double-click installer on Windows?
-
-1. Download **`AGY-markitdown-installer.exe`** (~90 KB) from the [Releases page](https://github.com/NoxiousKoala1/AGY-markitdown/releases).
-2. Double-click to run—it automatically checks Python 3.10+, installs `markitdown[all]` and `markitdown-mcp`, downloads the plugin files, and configures `mcp_config.json`.
-3. The installer source code is fully open-source in [`installer/Program.cs`](./installer/Program.cs) and automatically built by GitHub Actions.
-
----
-
-## 🛠️ Manual Installation
-
-1. Install dependencies (Python 3.10+):
+1. Install Python dependencies:
    ```bash
    pip install "markitdown[all]" markitdown-mcp
    ```
-2. Clone the repository into your global Antigravity plugins directory:
+2. Clone this repository into your global Antigravity plugins directory:
    ```bash
    # Windows (PowerShell)
    git clone https://github.com/NoxiousKoala1/AGY-markitdown.git "$env:USERPROFILE\.gemini\config\plugins\markitdown"
@@ -90,24 +142,53 @@ Prefer a double-click installer on Windows?
 
 ---
 
-## What's Included
-
-1. **MCP Server (`markitdown-mcp`)**: Exposes the `convert_to_markdown(uri)` tool to Antigravity agents, supporting `file:`, `http:`, `https:`, and `data:` URIs.
-2. **Skill (`markitdown`)**: Guides the agent to choose between the `markitdown-mcp` tool (for direct reading and summarization) and the `markitdown` CLI (for saving `.md` output or batch-converting folders).
-
-## Supported Formats
-
-- **Office & Documents**: PDF (`.pdf`), Word (`.docx`), Excel (`.xlsx`, `.xls`), PowerPoint (`.pptx`), EPUB (`.epub`), Outlook (`.msg`)
-- **Web & Structured Data**: HTML, CSV, JSON, XML, RSS, YouTube URLs
-- **Media & Archives**: Images (EXIF metadata / OCR), Audio (EXIF / speech transcription), ZIP archives
-
-## CLI Quick Reference
+## 🔧 CLI Quick Reference
 
 ```bash
+# Convert a single file and save as Markdown
 markitdown "document.pdf" -o "document.md"
+
+# Print Markdown directly to stdout
+markitdown "slides.pptx"
 ```
 
-## License & Attribution
+---
+
+## 📁 Repository Structure
+
+```text
+AGY-markitdown/
+├── plugin.json                 # Antigravity plugin manifest & metadata
+├── mcp_config.json             # markitdown-mcp server config (STDIO)
+├── assets/
+│   ├── logo.svg                # Vector logo for plugin & README
+│   └── logo.ico                # Windows installer icon
+├── skills/
+│   └── markitdown/
+│       └── SKILL.md            # Agent instructions for MCP & CLI workflows
+├── scripts/
+│   ├── install.ps1             # Windows PowerShell one-line installer
+│   └── install.sh              # macOS / Linux one-line installer
+├── installer/
+│   └── Program.cs              # Lightweight Windows .exe bootstrapper source
+└── .github/workflows/
+    └── release.yml             # Auto-builds & attaches .exe on v* tags
+```
+
+---
+
+## ❓ FAQ
+
+- **Why does the first install take 1–3 minutes?**
+  `markitdown[all]` pulls parsing dependencies such as `onnxruntime`, `pandas`, `pdfplumber`, and `speechrecognition`. Subsequent updates are fast.
+- **`markitdown-mcp` not found on `PATH`?**
+  The one-line scripts, `.exe` installer, and AI install steps automatically detect Python's `scripts` folder and write the absolute path to `mcp_config.json`.
+- **How do I disable or uninstall it?**
+  Open Antigravity **Customizations → Plugins → MarkItDown** to toggle or uninstall it with one click, or delete `~/.gemini/config/plugins/markitdown`.
+
+---
+
+## 📄 License & Attribution
 
 - Licensed under the [MIT License](./LICENSE).
 - Built on top of Microsoft's open-source [microsoft/markitdown](https://github.com/microsoft/markitdown) (MIT License). This is an independent community plugin and is not affiliated with or endorsed by Microsoft.
