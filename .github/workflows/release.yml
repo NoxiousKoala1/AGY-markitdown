@@ -1,0 +1,39 @@
+name: Build & Release Windows Installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile lightweight Windows installer (.exe)
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $iconArg = if (Test-Path "assets\logo.ico") { "/win32icon:assets\logo.ico" } else { "" }
+          & $csc /nologo /optimize+ /target:exe `
+            /out:dist\AGY-markitdown-installer.exe `
+            /reference:System.IO.Compression.FileSystem.dll `
+            $iconArg `
+            installer\Program.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item dist\AGY-markitdown-installer.exe | Select-Object Name, Length
+
+      - name: Upload installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/AGY-markitdown-installer.exe

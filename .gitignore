@@ -12,3 +12,7 @@ venv/
 # Editors
 .vscode/
 .idea/
+
+# Build artifacts
+dist/
+*.exe

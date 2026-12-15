@@ -1,7 +1,7 @@
 {
   "name": "markitdown",
   "displayName": "MarkItDown",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "logo": "assets/logo.svg",
   "description": "Microsoft MarkItDown integration: convert PDFs, Office documents (Word, Excel, PowerPoint), HTML, archives, audio, images, and web pages into clean Markdown via MCP or CLI.",
   "homepage": "https://github.com/NoxiousKoala1/AGY-markitdown",
