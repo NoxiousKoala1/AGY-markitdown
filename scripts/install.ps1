@@ -44,7 +44,7 @@ Expand-Archive -Path $tmpZip -DestinationPath $tmpDir -Force
 $extractedRoot = Join-Path $tmpDir "$RepoName-main"
 New-Item -ItemType Directory -Force -Path $PluginDir | Out-Null
 
-foreach ($item in @("plugin.json", "mcp_config.json", "README.md", "README_zh-CN.md", "LICENSE", "assets", "skills")) {
+foreach ($item in @("plugin.json", "mcp_config.json", "README.md", "README_en.md", "LICENSE", "assets", "skills")) {
     $src = Join-Path $extractedRoot $item
     if (Test-Path $src) {
         Copy-Item -Path $src -Destination $PluginDir -Recurse -Force

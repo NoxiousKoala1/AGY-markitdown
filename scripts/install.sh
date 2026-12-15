@@ -35,7 +35,7 @@ curl -fsSL "https://github.com/${REPO_OWNER}/${REPO_NAME}/archive/refs/heads/mai
 EXTRACTED_ROOT="${TMP_DIR}/${REPO_NAME}-main"
 mkdir -p "$PLUGIN_DIR"
 
-for item in plugin.json mcp_config.json README.md README_zh-CN.md LICENSE assets skills; do
+for item in plugin.json mcp_config.json README.md README_en.md LICENSE assets skills; do
   if [ -e "${EXTRACTED_ROOT}/${item}" ]; then
     rm -rf "${PLUGIN_DIR:?}/${item}"
     cp -R "${EXTRACTED_ROOT}/${item}" "${PLUGIN_DIR}/"

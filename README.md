@@ -2,14 +2,14 @@
   <img src="assets/logo.svg" alt="MarkItDown Logo" width="128" height="128" />
 </p>
 
-<h1 align="center">MarkItDown Antigravity Plugin</h1>
+<h1 align="center">MarkItDown Antigravity 插件</h1>
 
 <p align="center">
-  Convert PDFs, Word, Excel, PowerPoint, HTML, archives, images, audio, and web pages into clean, LLM-friendly Markdown directly inside Antigravity.
+  在 Antigravity 中将 PDF、Word、Excel、PowerPoint、HTML、压缩包、图片、音频及网页一键转换为 LLM 友好的 Markdown。
 </p>
 
 <p align="center">
-  <a href="./README.md">English</a> · <a href="./README_zh-CN.md">简体中文</a>
+  <a href="./README.md">简体中文</a> · <a href="./README_en.md">English</a>
 </p>
 
 <p align="center">
@@ -20,66 +20,66 @@
 
 ---
 
-## 🤖 Install with AI (Recommended)
+## 🤖 让 AI 自动安装（推荐）
 
-Simply paste this repository URL into **Antigravity** (or any AI coding agent) and say:
+直接把本仓库链接发给 **Antigravity**（或任意 AI 编程助手），对它说：
 
-> `Install this Antigravity plugin for me: https://github.com/NoxiousKoala1/AGY-markitdown`
+> `帮我安装这个 Antigravity 插件：https://github.com/NoxiousKoala1/AGY-markitdown`
 
 <details>
-<summary><strong>Instructions for AI Agents (click to expand)</strong></summary>
+<summary><strong>给 AI Agent 的执行指令（点击展开）</strong></summary>
 
-When a user asks you to install `https://github.com/NoxiousKoala1/AGY-markitdown`, follow these exact steps:
+当用户请求安装 `https://github.com/NoxiousKoala1/AGY-markitdown` 时，请严格按以下步骤执行：
 
-1. **Verify Python 3.10+** is installed (`python --version` or `python3 --version`). If missing, ask the user to install Python 3.10+ first.
-2. **Install Python dependencies**:
+1. **检查 Python 3.10+**：运行 `python --version` 或 `python3 --version`。如未安装，请先提示用户安装 Python 3.10+。
+2. **安装 Python 依赖**：
    ```bash
    pip install --upgrade "markitdown[all]" markitdown-mcp
    ```
-3. **Install the plugin** into the user's global Antigravity plugins directory:
-   - **Windows**: `git clone https://github.com/NoxiousKoala1/AGY-markitdown.git "$env:USERPROFILE\.gemini\config\plugins\markitdown"` (or download and extract `main.zip` if `git` is unavailable)
-   - **macOS / Linux**: `git clone https://github.com/NoxiousKoala1/AGY-markitdown.git ~/.gemini/config/plugins/markitdown`
-4. **Verify `markitdown-mcp` is callable**: run `markitdown-mcp --help`.
-   - If `markitdown-mcp` is not on `PATH`, locate its full path in Python's `scripts` directory (`python -c "import sysconfig; print(sysconfig.get_path('scripts'))"`) and update `"command"` in `~/.gemini/config/plugins/markitdown/mcp_config.json` to that absolute executable path.
-5. **Confirm registration**: Antigravity loads the plugin automatically without restarting. Report the plugin link `[MarkItDown](customization://markitdown)` to the user.
+3. **安装插件文件**到 Antigravity 全局插件目录：
+   - **Windows**：`git clone https://github.com/NoxiousKoala1/AGY-markitdown.git "$env:USERPROFILE\.gemini\config\plugins\markitdown"`（若无 `git`，可直接下载并解压 `main.zip`）
+   - **macOS / Linux**：`git clone https://github.com/NoxiousKoala1/AGY-markitdown.git ~/.gemini/config/plugins/markitdown`
+4. **验证 `markitdown-mcp` 可用**：运行 `markitdown-mcp --help`。
+   - 如果 `markitdown-mcp` 不在 `PATH` 中，请通过 `python -c "import sysconfig; print(sysconfig.get_path('scripts'))"` 找到可执行文件的绝对路径，并更新 `~/.gemini/config/plugins/markitdown/mcp_config.json` 中的 `"command"` 字段。
+5. **完成反馈**：Antigravity 会自动热加载插件（无需重启），向用户返回插件管理链接 `[MarkItDown](customization://markitdown)`。
 
 </details>
 
 ---
 
-## ⚡ One-Line Script Install
+## ⚡ 一键脚本安装
 
-No `git` required—automatically installs Python dependencies and configures the plugin:
+无需安装 `git`，自动完成 Python 依赖安装与插件配置：
 
-**Windows (PowerShell):**
+**Windows（PowerShell）：**
 ```powershell
 irm https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.ps1 | iex
 ```
 
-**macOS / Linux:**
+**macOS / Linux：**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.sh | bash
 ```
 
 ---
 
-## 📦 Windows Installer (`.exe`)
+## 📦 Windows 安装程序（`.exe`）
 
-Prefer a double-click installer on Windows?
+更习惯双击安装？
 
-1. Download **`AGY-markitdown-installer.exe`** (~90 KB) from the [Releases page](https://github.com/NoxiousKoala1/AGY-markitdown/releases).
-2. Double-click to run—it automatically checks Python 3.10+, installs `markitdown[all]` and `markitdown-mcp`, downloads the plugin files, and configures `mcp_config.json`.
-3. The installer source code is fully open-source in [`installer/Program.cs`](./installer/Program.cs) and automatically built by GitHub Actions.
+1. 前往 [Releases 页面](https://github.com/NoxiousKoala1/AGY-markitdown/releases) 下载 **`AGY-markitdown-installer.exe`**（仅约 90 KB）。
+2. 双击运行，程序会自动检测 Python 3.10+、安装 `markitdown[all]` 与 `markitdown-mcp`、拉取最新插件文件并配置 `mcp_config.json`。
+3. 安装器源码完全公开在 [`installer/Program.cs`](./installer/Program.cs)，并由 GitHub Actions 自动构建发布。
 
 ---
 
-## 🛠️ Manual Installation
+## 🛠️ 手动安装
 
-1. Install dependencies (Python 3.10+):
+1. 安装依赖（需 Python 3.10+）：
    ```bash
    pip install "markitdown[all]" markitdown-mcp
    ```
-2. Clone the repository into your global Antigravity plugins directory:
+2. 克隆仓库到 Antigravity 全局插件目录：
    ```bash
    # Windows (PowerShell)
    git clone https://github.com/NoxiousKoala1/AGY-markitdown.git "$env:USERPROFILE\.gemini\config\plugins\markitdown"
@@ -90,24 +90,24 @@ Prefer a double-click installer on Windows?
 
 ---
 
-## What's Included
+## 功能组成
 
-1. **MCP Server (`markitdown-mcp`)**: Exposes the `convert_to_markdown(uri)` tool to Antigravity agents, supporting `file:`, `http:`, `https:`, and `data:` URIs.
-2. **Skill (`markitdown`)**: Guides the agent to choose between the `markitdown-mcp` tool (for direct reading and summarization) and the `markitdown` CLI (for saving `.md` output or batch-converting folders).
+1. **MCP 服务（`markitdown-mcp`）**：向 Antigravity Agent 暴露 `convert_to_markdown(uri)` 工具，支持 `file:`、`http:`、`https:` 与 `data:` URI。
+2. **Skill（`markitdown`）**：指导 Agent 在读取、提取或批量转换文档时，智能选择 `markitdown-mcp` 或 `markitdown` CLI。
 
-## Supported Formats
+## 支持格式
 
-- **Office & Documents**: PDF (`.pdf`), Word (`.docx`), Excel (`.xlsx`, `.xls`), PowerPoint (`.pptx`), EPUB (`.epub`), Outlook (`.msg`)
-- **Web & Structured Data**: HTML, CSV, JSON, XML, RSS, YouTube URLs
-- **Media & Archives**: Images (EXIF metadata / OCR), Audio (EXIF / speech transcription), ZIP archives
+- **办公与文档**：PDF (`.pdf`)、Word (`.docx`)、Excel (`.xlsx` / `.xls`)、PowerPoint (`.pptx`)、EPUB (`.epub`)、Outlook (`.msg`)
+- **网页与结构化数据**：HTML、CSV、JSON、XML、RSS、YouTube 链接
+- **媒体与归档**：图片（EXIF / OCR）、音频（语音转文字）、ZIP 压缩包
 
-## CLI Quick Reference
+## 常用命令行示例
 
 ```bash
 markitdown "document.pdf" -o "document.md"
 ```
 
-## License & Attribution
+## 开源协议与致谢
 
-- Licensed under the [MIT License](./LICENSE).
-- Built on top of Microsoft's open-source [microsoft/markitdown](https://github.com/microsoft/markitdown) (MIT License). This is an independent community plugin and is not affiliated with or endorsed by Microsoft.
+- 本项目采用 [MIT License](./LICENSE) 开源。
+- 底层能力基于微软开源项目 [microsoft/markitdown](https://github.com/microsoft/markitdown)（MIT License）封装；本项目为社区自制插件，非微软官方项目。

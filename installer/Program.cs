@@ -187,7 +187,7 @@ namespace AgyMarkItDownInstaller
                 string sourceRoot = Path.Combine(extractDir, RepoName + "-main");
                 Directory.CreateDirectory(pluginDir);
 
-                string[] files = { "plugin.json", "mcp_config.json", "README.md", "README_zh-CN.md", "LICENSE" };
+                string[] files = { "plugin.json", "mcp_config.json", "README.md", "README_en.md", "LICENSE" };
                 foreach (string f in files)
                 {
                     string src = Path.Combine(sourceRoot, f);
