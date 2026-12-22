@@ -172,7 +172,8 @@ AGY-markitdown/
 ├── installer/
 │   └── Program.cs              # Lightweight Windows .exe bootstrapper source
 └── .github/workflows/
-    └── release.yml             # Auto-builds & attaches .exe on v* tags
+    ├── release.yml             # Auto-builds & attaches .exe on v* tags or upstream sync
+    └── sync-upstream.yml       # Daily check to follow microsoft/markitdown releases & publish
 ```
 
 ---
@@ -185,6 +186,8 @@ AGY-markitdown/
   The one-line scripts, `.exe` installer, and AI install steps automatically detect Python's `scripts` folder and write the absolute path to `mcp_config.json`.
 - **How do I disable or uninstall it?**
   Open Antigravity **Customizations → Plugins → MarkItDown** to toggle or uninstall it with one click, or delete `~/.gemini/config/plugins/markitdown`.
+- **How does it stay up to date with `microsoft/markitdown`?**
+  A scheduled GitHub Actions workflow (`sync-upstream.yml`, daily at 07:17 UTC) checks for new stable releases from `microsoft/markitdown`, verifies PyPI availability, runs a CLI/MCP smoke test, mirrors the upstream version in `plugin.json`, tags the release, and publishes an updated `.exe` installer. Existing users can re-run the installer or `pip install --upgrade "markitdown[all]" markitdown-mcp` to upgrade.
 
 ---
 

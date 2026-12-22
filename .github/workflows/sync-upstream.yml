@@ -1,0 +1,248 @@
+name: Sync Upstream MarkItDown
+
+on:
+  # microsoft/markitdown historically releases every 1-3 months on varying weekdays,
+  # mostly between 17:11-22:42 UTC (with occasional releases at 05:00-06:32 UTC).
+  # Checking once daily at 07:17 UTC (15:17 CST / 23:17 PT) catches all observed
+  # release windows promptly while avoiding top-of-hour queue spikes.
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Check and smoke-test only without committing, tagging, or releasing'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.commit.outputs.updated }}
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+      release_name: ${{ steps.check.outputs.release_name }}
+      release_notes: ${{ steps.check.outputs.release_notes }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check latest microsoft/markitdown release and PyPI availability
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import secrets
+          import subprocess
+          import sys
+          import urllib.error
+          import urllib.request
+
+          SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+
+          def fetch_json(url, headers=None):
+              req = urllib.request.Request(url, headers=headers or {})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          def parse_semver(version):
+              m = SEMVER_RE.match(version.strip())
+              if not m:
+                  return None
+              return tuple(int(part) for part in m.groups())
+
+          def set_output(key, value):
+              output_file = os.environ["GITHUB_OUTPUT"]
+              with open(output_file, "a", encoding="utf-8") as fh:
+                  if "\n" in value:
+                      delim = f"EOF_{secrets.token_hex(8)}"
+                      fh.write(f"{key}<<{delim}\n{value}\n{delim}\n")
+                  else:
+                      fh.write(f"{key}={value}\n")
+
+          # 1. Read local plugin.json version
+          with open("plugin.json", "r", encoding="utf-8") as fh:
+              plugin_data = json.load(fh)
+          current_ver_str = str(plugin_data.get("version", "")).strip()
+          current_ver = parse_semver(current_ver_str)
+          if current_ver is None:
+              print(f"ERROR: Invalid current plugin.json version: {current_ver_str!r}", file=sys.stderr)
+              sys.exit(1)
+
+          # 2. Fetch latest non-prerelease, non-draft release from microsoft/markitdown
+          gh_headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "AGY-markitdown-sync",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          token = os.environ.get("GH_TOKEN", "")
+          if token:
+              gh_headers["Authorization"] = f"Bearer {token}"
+
+          release = fetch_json(
+              "https://api.github.com/repos/microsoft/markitdown/releases/latest",
+              headers=gh_headers,
+          )
+
+          if release.get("draft") or release.get("prerelease"):
+              print("Latest upstream release is a draft or prerelease; skipping.")
+              set_output("update_available", "false")
+              sys.exit(0)
+
+          upstream_tag = str(release.get("tag_name", "")).strip()
+          if not re.match(r"^v\d+\.\d+\.\d+$", upstream_tag):
+              print(f"Skipping non-stable upstream tag format: {upstream_tag!r}")
+              set_output("update_available", "false")
+              sys.exit(0)
+
+          upstream_ver_str = upstream_tag[1:]
+          upstream_ver = parse_semver(upstream_ver_str)
+          print(f"Current plugin version:  {current_ver_str}")
+          print(f"Latest upstream release: {upstream_tag} ({release.get('published_at', 'unknown')})")
+
+          if upstream_ver <= current_ver:
+              print("Already up to date with microsoft/markitdown.")
+              set_output("update_available", "false")
+              sys.exit(0)
+
+          # 3. Skip if tag already exists on origin
+          ls_remote = subprocess.run(
+              ["git", "ls-remote", "--tags", "origin", f"refs/tags/{upstream_tag}"],
+              capture_output=True,
+              text=True,
+              check=True,
+          )
+          if ls_remote.stdout.strip():
+              print(f"Tag {upstream_tag} already exists on origin; skipping.")
+              set_output("update_available", "false")
+              sys.exit(0)
+
+          # 4. Ensure markitdown==<version> is published on PyPI before releasing
+          pypi_url = f"https://pypi.org/pypi/markitdown/{upstream_ver_str}/json"
+          try:
+              fetch_json(pypi_url, headers={"User-Agent": "AGY-markitdown-sync"})
+          except urllib.error.HTTPError as exc:
+              if exc.code == 404:
+                  print(f"PyPI package markitdown=={upstream_ver_str} is not published yet; will retry on next schedule.")
+                  set_output("update_available", "false")
+                  sys.exit(0)
+              raise
+
+          mcp_info = fetch_json("https://pypi.org/pypi/markitdown-mcp/json", headers={"User-Agent": "AGY-markitdown-sync"})
+          mcp_ver = str(mcp_info.get("info", {}).get("version", "unknown")).strip()
+          print(f"PyPI ready: markitdown=={upstream_ver_str}, markitdown-mcp=={mcp_ver}")
+
+          upstream_url = str(release.get("html_url", f"https://github.com/microsoft/markitdown/releases/tag/{upstream_tag}"))
+          upstream_body = str(release.get("body") or "").strip()
+          if len(upstream_body) > 4000:
+              upstream_body = upstream_body[:4000].rstrip() + "\n\n...(truncated)"
+
+          notes_lines = [
+              f"Synced with upstream [microsoft/markitdown {upstream_tag}]({upstream_url}).",
+              "",
+              f"- `markitdown`: `{upstream_ver_str}`",
+              f"- `markitdown-mcp`: `{mcp_ver}`",
+          ]
+          if upstream_body:
+              notes_lines.extend([
+                  "",
+                  f"### Upstream Release Notes ({upstream_tag})",
+                  "",
+                  upstream_body,
+              ])
+
+          set_output("update_available", "true")
+          set_output("tag", upstream_tag)
+          set_output("version", upstream_ver_str)
+          set_output("mcp_version", mcp_ver)
+          set_output("release_name", f"MarkItDown Antigravity Plugin {upstream_tag}")
+          set_output("release_notes", "\n".join(notes_lines))
+          PY
+
+      - name: Set up Python for smoke test
+        if: steps.check.outputs.update_available == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Smoke-test upstream markitdown & markitdown-mcp packages
+        if: steps.check.outputs.update_available == 'true'
+        env:
+          UPSTREAM_VER: ${{ steps.check.outputs.version }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "markitdown[all]==${UPSTREAM_VER}" markitdown-mcp
+          python - <<'PY'
+          import os
+          import markitdown
+          import markitdown_mcp.__main__ as mcp_main
+
+          expected = os.environ["UPSTREAM_VER"]
+          assert markitdown.__version__ == expected, f"Expected {expected}, got {markitdown.__version__}"
+          assert hasattr(mcp_main, "convert_to_markdown"), "markitdown-mcp missing convert_to_markdown tool"
+          print(f"Verified markitdown=={markitdown.__version__} and markitdown-mcp tool export.")
+          PY
+          markitdown --help > /dev/null
+          markitdown-mcp --help > /dev/null
+
+      - name: Bump plugin.json, commit, and push tag
+        id: commit
+        if: steps.check.outputs.update_available == 'true' && inputs.dry_run != true
+        env:
+          UPSTREAM_TAG: ${{ steps.check.outputs.tag }}
+          UPSTREAM_VER: ${{ steps.check.outputs.version }}
+          MCP_VER: ${{ steps.check.outputs.mcp_version }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          new_ver = os.environ["UPSTREAM_VER"]
+          with open("plugin.json", "r", encoding="utf-8") as fh:
+              data = json.load(fh)
+          data["version"] = new_ver
+          with open("plugin.json", "w", encoding="utf-8") as fh:
+              json.dump(data, fh, indent=2, ensure_ascii=False)
+              fh.write("\n")
+          PY
+
+          # Validate JSON files
+          python3 -m json.tool plugin.json > /dev/null
+          python3 -m json.tool mcp_config.json > /dev/null
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add plugin.json
+          git commit -m "chore(sync): bump version to ${UPSTREAM_VER} (follow microsoft/markitdown ${UPSTREAM_TAG}, markitdown-mcp ${MCP_VER})"
+          git tag -a "${UPSTREAM_TAG}" -m "Sync with microsoft/markitdown ${UPSTREAM_TAG}"
+          git push origin main
+          git push origin "refs/tags/${UPSTREAM_TAG}"
+
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+
+  build-and-release:
+    needs: check-upstream
+    if: needs.check-upstream.outputs.updated == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.check-upstream.outputs.tag }}
+      release_name: ${{ needs.check-upstream.outputs.release_name }}
+      release_notes: ${{ needs.check-upstream.outputs.release_notes }}

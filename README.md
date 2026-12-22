@@ -179,7 +179,8 @@ AGY-markitdown/
 ├── installer/
 │   └── Program.cs              # 轻量 Windows .exe 引导安装器源码
 └── .github/workflows/
-    └── release.yml             # 打标签时自动编译并发布 .exe 到 GitHub Releases
+    ├── release.yml             # 打标签或自动同步时编译并发布 .exe 到 GitHub Releases
+    └── sync-upstream.yml       # 每日自动跟随 microsoft/markitdown 新版本校验并发布
 ```
 
 ---
@@ -192,6 +193,8 @@ AGY-markitdown/
   说明 Python 的 `Scripts`（Windows）或 `bin`（macOS/Linux）目录未加入系统 `PATH`。使用本仓库的一键脚本、`.exe` 安装器或 AI 安装方式时，程序会自动将其替换为绝对路径写入 `mcp_config.json`。
 - **如何启用、停用或卸载？**
   打开 Antigravity 的 **Customizations（自定义设置）→ Plugins**，找到 **MarkItDown** 即可随时一键开关或卸载；或直接删除插件目录 `~/.gemini/config/plugins/markitdown`。
+- **如何跟进官方 `microsoft/markitdown` 更新？**
+  本仓库已配置 GitHub Actions 定时任务（`sync-upstream.yml`，每天 UTC 07:17 / 北京时间 15:17 检查一次）：检测到官方新稳定版且 PyPI 就绪后，会自动完成安装与 CLI/MCP 冒烟测试，并将版本号同步至 `plugin.json`、打标签并发布带 `.exe` 安装包的新 Release。已安装用户重新运行安装脚本或 `pip install --upgrade "markitdown[all]" markitdown-mcp` 即可升级。
 
 ---
 
