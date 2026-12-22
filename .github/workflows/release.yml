@@ -5,6 +5,22 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to checkout and publish (e.g., v0.1.10)'
+        required: true
+        type: string
+      release_name:
+        description: 'Optional GitHub Release title'
+        required: false
+        type: string
+        default: ''
+      release_notes:
+        description: 'Optional custom release notes prepended to generated notes'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -15,6 +31,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Compile lightweight Windows installer (.exe)
         shell: powershell
@@ -31,9 +49,12 @@ jobs:
           Get-Item dist\AGY-markitdown-installer.exe | Select-Object Name, Length
 
       - name: Upload installer to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ${{ inputs.release_name || inputs.tag || github.ref_name }}
+          body: ${{ inputs.release_notes }}
           generate_release_notes: true
           files: |
             dist/AGY-markitdown-installer.exe
