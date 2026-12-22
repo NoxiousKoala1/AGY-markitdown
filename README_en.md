@@ -178,6 +178,43 @@ AGY-markitdown/
 
 ---
 
+## 🔄 Check for Updates & Upgrade
+
+This plugin intentionally **does not poll the network on startup** (avoiding slower session starts, rate limits, and offline errors). Instead, check and upgrade on demand:
+
+### Option 1: Ask AI to Check & Upgrade
+
+Simply ask in Antigravity:
+
+> `Check if there are any updates for the MarkItDown plugin`
+
+The agent loads the `markitdown` skill, compares your local plugin/package versions against the latest GitHub Release and PyPI, and asks for confirmation before upgrading.
+
+### Option 2: Manual Check & One-Line Upgrade
+
+1. **Compare your local version** with the [Releases page](https://github.com/NoxiousKoala1/AGY-markitdown/releases) (synced daily with `microsoft/markitdown`):
+   ```bash
+   python -c "import markitdown; from importlib.metadata import version; print('markitdown:', markitdown.__version__, '| markitdown-mcp:', version('markitdown-mcp'))"
+   ```
+2. **Upgrade** (re-running the installer overwrites plugin files and runs `pip install --upgrade`; if installed via `git clone`, you can also run `git pull` plus `pip install --upgrade`):
+   - **Windows (PowerShell)**:
+     ```powershell
+     irm https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.ps1 | iex
+     ```
+     (or download and run the latest `AGY-markitdown-installer.exe`)
+   - **macOS / Linux**:
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.sh | bash
+     ```
+   - **Python packages only**:
+     ```bash
+     pip install --upgrade "markitdown[all]" markitdown-mcp
+     ```
+
+> **Windows tip**: If `pip` reports that `markitdown-mcp.exe` is in use, temporarily disable the MarkItDown plugin under **Customizations → Plugins** (or close Antigravity before running the upgrade), then re-enable it afterward.
+
+---
+
 ## ❓ FAQ
 
 - **Why does the first install take 1–3 minutes?**
@@ -187,7 +224,7 @@ AGY-markitdown/
 - **How do I disable or uninstall it?**
   Open Antigravity **Customizations → Plugins → MarkItDown** to toggle or uninstall it with one click, or delete `~/.gemini/config/plugins/markitdown`.
 - **How does it stay up to date with `microsoft/markitdown`?**
-  A scheduled GitHub Actions workflow (`sync-upstream.yml`, daily at 07:17 UTC) checks for new stable releases from `microsoft/markitdown`, verifies PyPI availability, runs a CLI/MCP smoke test, mirrors the upstream version in `plugin.json`, tags the release, and publishes an updated `.exe` installer. Existing users can re-run the installer or `pip install --upgrade "markitdown[all]" markitdown-mcp` to upgrade.
+  A scheduled GitHub Actions workflow (`sync-upstream.yml`, daily at 07:17 UTC) checks for new stable releases from `microsoft/markitdown`, verifies PyPI availability, runs a CLI/MCP smoke test, mirrors the upstream version in `plugin.json`, tags the release, and publishes an updated `.exe` installer. Existing users can follow [Check for Updates & Upgrade](#-check-for-updates--upgrade) above.
 
 ---
 
