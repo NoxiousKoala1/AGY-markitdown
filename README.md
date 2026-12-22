@@ -185,6 +185,45 @@ AGY-markitdown/
 
 ---
 
+## 🔄 检查与更新
+
+本插件**不在启动时联网自检**（避免拖慢对话启动或因网络/限流报错），而是采用**按需手动检查与升级**。你可以任选以下方式：
+
+### 方式 1：让 AI 帮你检查与更新
+
+直接在 Antigravity 对话框里说：
+
+> `帮我检查一下 MarkItDown 插件有没有更新`
+
+Agent 会自动加载 `markitdown` Skill，对比本地插件/依赖版本与最新 GitHub Release / PyPI；若发现新版本，会在征得你确认后执行升级。
+
+### 方式 2：手动查看与一键升级
+
+1. **查看本地版本**与**最新 Release**：
+   - 最新版本：[Releases 页面](https://github.com/NoxiousKoala1/AGY-markitdown/releases)（本仓库每日自动跟随 `microsoft/markitdown` 发版）
+   - 查看本地依赖版本：
+     ```bash
+     python -c "import markitdown; from importlib.metadata import version; print('markitdown:', markitdown.__version__, '| markitdown-mcp:', version('markitdown-mcp'))"
+     ```
+2. **执行升级**（重新运行安装脚本即可幂等覆盖更新，若你是通过 `git clone` 安装也可先 `git pull` 再执行 `pip install --upgrade`）：
+   - **Windows（PowerShell）**：
+     ```powershell
+     irm https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.ps1 | iex
+     ```
+     （或下载最新版 `AGY-markitdown-installer.exe` 重新运行）
+   - **macOS / Linux**：
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/NoxiousKoala1/AGY-markitdown/main/scripts/install.sh | bash
+     ```
+   - **仅升级 Python 依赖**：
+     ```bash
+     pip install --upgrade "markitdown[all]" markitdown-mcp
+     ```
+
+> **Windows 提示**：如果升级时提示 `markitdown-mcp.exe` 被占用，请先在 **Customizations → Plugins** 中临时禁用 MarkItDown 插件（或关闭 Antigravity 后在终端执行升级），完成后重新启用即可。
+
+---
+
 ## ❓ 常见问题
 
 - **首次安装时间较长？**
@@ -194,7 +233,7 @@ AGY-markitdown/
 - **如何启用、停用或卸载？**
   打开 Antigravity 的 **Customizations（自定义设置）→ Plugins**，找到 **MarkItDown** 即可随时一键开关或卸载；或直接删除插件目录 `~/.gemini/config/plugins/markitdown`。
 - **如何跟进官方 `microsoft/markitdown` 更新？**
-  本仓库已配置 GitHub Actions 定时任务（`sync-upstream.yml`，每天 UTC 07:17 / 北京时间 15:17 检查一次）：检测到官方新稳定版且 PyPI 就绪后，会自动完成安装与 CLI/MCP 冒烟测试，并将版本号同步至 `plugin.json`、打标签并发布带 `.exe` 安装包的新 Release。已安装用户重新运行安装脚本或 `pip install --upgrade "markitdown[all]" markitdown-mcp` 即可升级。
+  本仓库已配置 GitHub Actions 定时任务（`sync-upstream.yml`，每天 UTC 07:17 / 北京时间 15:17 检查一次）：检测到官方新稳定版且 PyPI 就绪后，会自动完成安装与 CLI/MCP 冒烟测试，并将版本号同步至 `plugin.json`、打标签并发布带 `.exe` 安装包的新 Release。已安装用户按上方 [检查与更新](#-检查与更新) 章节操作即可升级。
 
 ---
 
