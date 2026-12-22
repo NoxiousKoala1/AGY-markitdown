@@ -51,13 +51,23 @@ jobs:
           import subprocess
           import sys
           import urllib.error
+          import urllib.parse
           import urllib.request
 
           SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+          MENTION_RE = re.compile(r"(?<![\w`])@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)")
+          PR_BULLET_RE = re.compile(
+              r"^[-*]\s+(.*?)"
+              r"(?:\s+by\s+@?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?))?"
+              r"(?:\s+in\s+(https://github\.com/[^\s]+/pull/(\d+)))?$"
+          )
+          COMPARE_RE = re.compile(
+              r"^\*\*Full Changelog\*\*:\s*(https://github\.com/[^\s]+/compare/([^\s]+))$"
+          )
 
-          def fetch_json(url, headers=None):
+          def fetch_json(url, headers=None, timeout=30):
               req = urllib.request.Request(url, headers=headers or {})
-              with urllib.request.urlopen(req, timeout=30) as resp:
+              with urllib.request.urlopen(req, timeout=timeout) as resp:
                   return json.loads(resp.read().decode("utf-8"))
 
           def parse_semver(version):
@@ -65,6 +75,112 @@ jobs:
               if not m:
                   return None
               return tuple(int(part) for part in m.groups())
+
+          def sanitize_mentions(text):
+              return MENTION_RE.sub(r"`\1`", text)
+
+          def translate_to_zh(text):
+              text = text.strip()
+              if not text:
+                  return "", False
+              # Primary: Google Translate unofficial endpoint (zero-secret)
+              try:
+                  params = urllib.parse.urlencode({
+                      "client": "gtx",
+                      "sl": "en",
+                      "tl": "zh-CN",
+                      "dt": "t",
+                      "q": text,
+                  })
+                  data = fetch_json(
+                      f"https://translate.googleapis.com/translate_a/single?{params}",
+                      headers={"User-Agent": "Mozilla/5.0"},
+                      timeout=15,
+                  )
+                  translated = "".join(seg[0] for seg in data[0] if seg and seg[0]).strip()
+                  if translated:
+                      return translated, True
+              except Exception as exc:
+                  print(f"WARNING: Google Translate failed for line ({exc}); trying fallback.")
+              # Fallback: MyMemory API
+              try:
+                  params = urllib.parse.urlencode({"q": text, "langpair": "en|zh-CN"})
+                  data = fetch_json(
+                      f"https://api.mymemory.translated.net/get?{params}",
+                      headers={"User-Agent": "AGY-markitdown-sync"},
+                      timeout=15,
+                  )
+                  translated = str(data.get("responseData", {}).get("translatedText", "")).strip()
+                  if translated and translated.upper() != text.upper():
+                      return translated, True
+              except Exception as exc:
+                  print(f"WARNING: MyMemory fallback failed for line ({exc}); keeping sanitized English.")
+              return text, False
+
+          def format_upstream_notes(raw_body):
+              lines = [ln.rstrip() for ln in raw_body.replace("\r\n", "\n").splitlines()]
+              zh_bullets = []
+              raw_sanitized = []
+              compare_line = None
+              in_new_contributors = False
+              any_translated = False
+
+              for line in lines:
+                  stripped = line.strip()
+                  if not stripped:
+                      continue
+                  if re.match(r"^##+\s+New Contributors\b", stripped, re.IGNORECASE):
+                      in_new_contributors = True
+                      continue
+                  if re.match(r"^##+\s+", stripped):
+                      in_new_contributors = False
+                      if re.match(r"^##+\s+What's Changed\b", stripped, re.IGNORECASE):
+                          continue
+                      zh_heading, ok = translate_to_zh(re.sub(r"^##+\s+", "", stripped))
+                      any_translated = any_translated or ok
+                      zh_bullets.append(f"\n#### {sanitize_mentions(zh_heading)}\n")
+                      continue
+
+                  cmp_match = COMPARE_RE.match(stripped)
+                  if cmp_match:
+                      in_new_contributors = False
+                      cmp_url, cmp_range = cmp_match.groups()
+                      compare_line = f"**上游完整变更记录**：[{cmp_range}]({cmp_url})"
+                      continue
+
+                  if in_new_contributors:
+                      continue
+
+                  pr_match = PR_BULLET_RE.match(stripped)
+                  if pr_match and (pr_match.group(2) or pr_match.group(3)):
+                      desc, author, pr_url, pr_num = pr_match.groups()
+                      desc_clean = sanitize_mentions(desc.strip())
+                      zh_desc, ok = translate_to_zh(desc_clean)
+                      any_translated = any_translated or ok
+                      meta = []
+                      if author:
+                          meta.append(f"`{author}`")
+                      if pr_url and pr_num:
+                          meta.append(f"[#{pr_num}]({pr_url})")
+                      suffix = f"（{'，'.join(meta)}）" if meta else ""
+                      zh_bullets.append(f"- {sanitize_mentions(zh_desc)}{suffix}")
+                      raw_sanitized.append(sanitize_mentions(stripped))
+                      continue
+
+                  if stripped.startswith(("- ", "* ")):
+                      item_text = sanitize_mentions(stripped[2:].strip())
+                      zh_item, ok = translate_to_zh(item_text)
+                      any_translated = any_translated or ok
+                      zh_bullets.append(f"- {sanitize_mentions(zh_item)}")
+                      raw_sanitized.append(sanitize_mentions(stripped))
+                  else:
+                      clean_text = sanitize_mentions(stripped)
+                      zh_text, ok = translate_to_zh(clean_text)
+                      any_translated = any_translated or ok
+                      zh_bullets.append(sanitize_mentions(zh_text))
+                      raw_sanitized.append(clean_text)
+
+              return zh_bullets, raw_sanitized, compare_line, any_translated
 
           def set_output(key, value):
               output_file = os.environ["GITHUB_OUTPUT"]
@@ -153,25 +269,42 @@ jobs:
               upstream_body = upstream_body[:4000].rstrip() + "\n\n...(truncated)"
 
           notes_lines = [
-              f"Synced with upstream [microsoft/markitdown {upstream_tag}]({upstream_url}).",
+              f"已同步官方上游 [microsoft/markitdown {upstream_tag}]({upstream_url})。",
               "",
               f"- `markitdown`: `{upstream_ver_str}`",
               f"- `markitdown-mcp`: `{mcp_ver}`",
           ]
           if upstream_body:
-              notes_lines.extend([
-                  "",
-                  f"### Upstream Release Notes ({upstream_tag})",
-                  "",
-                  upstream_body,
-              ])
+              zh_bullets, raw_sanitized, compare_line, any_translated = format_upstream_notes(upstream_body)
+              if zh_bullets:
+                  heading = (
+                      f"### 上游更新内容（{upstream_tag} 中文翻译）"
+                      if any_translated
+                      else f"### 上游更新内容（{upstream_tag}）"
+                  )
+                  notes_lines.extend(["", heading, ""])
+                  notes_lines.extend(zh_bullets)
+              if compare_line:
+                  notes_lines.extend(["", compare_line])
+              if any_translated and raw_sanitized:
+                  notes_lines.extend([
+                      "",
+                      "<details>",
+                      "<summary>查看上游英文原文</summary>",
+                      "",
+                      *raw_sanitized,
+                      "",
+                      "</details>",
+                  ])
+
+          final_notes = sanitize_mentions("\n".join(notes_lines))
 
           set_output("update_available", "true")
           set_output("tag", upstream_tag)
           set_output("version", upstream_ver_str)
           set_output("mcp_version", mcp_ver)
           set_output("release_name", f"MarkItDown Antigravity Plugin {upstream_tag}")
-          set_output("release_notes", "\n".join(notes_lines))
+          set_output("release_notes", final_notes)
           PY
 
       - name: Set up Python for smoke test
